@@ -1,41 +1,58 @@
-**Rosella** uses a CLI to compile `.rosella` into the defined scripting language (`batch` or `bash`).
+# CLI Reference
+
+The compiler is one program, `rosella`, with one command.
 
 ## Synopsis
 
-The basic command structure is as follows:
-
-```batch
-rosella compile [options] --input <input_file>
 ```
-## Flags
-#### `-i, --input <FILE>`
-Specifies the input file to compile.  
-* **Required.** The path to the Rosella source file you want to compile (e.g., `my_script.rosella`).
+rosella compile -i <FILE> [-o <FILE>] [-t windows|linux] [-s batch|bash]
+```
 
-#### `-o, --output <FILE>`
-Specifies the name for the output file.
-*   If this option is omitted, the output filename will be inferred from the input file (e.g., `my_script.rosella` compiles to `my_script.bat` or `my_script.sh`).
-*   The file extension (`.bat` or `.sh`) will be added automatically based on the specified shell.
+## Options
 
-#### `-t, --target <OS>`
-Forces the compilation for a specific target operating system, regardless of the system you are currently on. This enables cross-compilation.
-*   **Allowed values:** `windows`, `linux`.
-*   If this option is omitted, the compiler defaults to the operating system it is currently running on.
+| Option | Meaning |
+|---|---|
+| `-i`, `--input <FILE>` | The Rosella script to compile. Required. |
+| `-o`, `--output <FILE>` | Where to write the result. If you leave it out, the compiler uses the input name ending in `.bat` or `.sh`. If you give a name, it is used exactly as written. |
+| `-t`, `--target <OS>` | The operating system the script is for: `windows` or `linux`. It decides which `with` blocks are kept and which way paths are written. If you leave it out, the compiler uses the system it is running on. |
+| `-s`, `--shell <SHELL>` | The shell to write: `batch` or `bash`. If you leave it out, the compiler writes Batch on Windows and Bash anywhere else. |
+| `-h`, `--help` | Show help. `rosella compile --help` describes the options above. |
+| `-V`, `--version` | Show the version. |
 
-#### `-s, --shell`
-Forces the compiler to target a specific shell, regardless of the system. Can be used to create a `bash` file that targets `windows`. This *may* be useful for WSL, where you may want to run `bash` commands and maintain the `windows` file system. `batch` **CANNOT** compile to `linux` 
-* **Allowed values:** `bash`, `batch`
-* If this option is omitted, the compiler defaults to the shell on the operating system it is running on (`windows -> batch`, `linux -> bash`)
+Batch can only be written for the `windows` target. Asking for `-t linux -s batch` is an error.
 
-#### `-h, --help`
-Displays a summary of all available commands and options.
+## Examples
 
-## Commands
-#### `compile`
-Compiles the given file input into a shell script.
+Compile for the system you are on:
 
-#### `help`
-Displays the help message for `rosella_cli`. Use `compile --help` for help with compilation.  
+```
+rosella compile -i deploy.rosella
+```
 
-#### `--version`
-Displays the currently installed version of the Rosella compiler.
+Write both scripts from one machine:
+
+```
+rosella compile -i deploy.rosella -t windows -s batch
+rosella compile -i deploy.rosella -t linux -s bash
+```
+
+Choose the output name:
+
+```
+rosella compile -i deploy.rosella -o scripts/deploy.sh -t linux -s bash
+```
+
+## Output and exit codes
+
+While compiling, the compiler prints which file, system and shell it is working on, then where it wrote the result:
+
+```
+Compiling hello.rosella for Linux using Bash shell
+Compilation successful! Output written to hello.sh
+```
+
+If the script has a mistake, it prints the problem with its line and column and exits with code 1 without writing anything. The message says which stage found it: reading the text (tokenization), understanding the structure (parsing) or checking and writing the script (compilation).
+
+```
+Error during parsing: line 3, column 5: Expected ';' after this statement
+```
